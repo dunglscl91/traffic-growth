@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Traffic Growth Center</title>
+    <style>
+        /* Tối ưu tràn màn hình di động, nền đen hoàn toàn */
+        body, html { 
+            margin: 0; 
+            padding: 0; 
+            width: 100%; 
+            height: 100%; 
+            overflow: hidden; 
+            background-color: #000; 
+        }
+        .video-container { 
+            position: relative; 
+            width: 100%; 
+            height: 100%; 
+        }
+        iframe { 
+            position: absolute; 
+            top: 0; 
+            left: 0; 
+            width: 100%; 
+            height: 100%; 
+            border: 0; 
+        }
+    </style>
+</head>
+<body>
+
+    <div class="video-container">
+        <iframe id="yt-player" src="" allow="autoplay; encrypted-media" allowfullscreen></iframe>
+    </div>
+
+    <script>
+        // 1. Tự động đọc tham số ?id= từ URL quảng cáo
+        function getYoutubeId() {
+            var urlParams = new URLSearchParams(window.location.search);
+            // Đặt video ThR6SoZz3FM làm mặc định cho chiến dịch này
+            return urlParams.get('id') || "ThR6SoZz3FM"; 
+        }
+
+        var videoId = getYoutubeId();
+        var iframe = document.getElementById('yt-player');
+        
+        // Thiết lập nguồn URL nhúng tối ưu hóa tính năng chạy ngầm cho thiết bị di động
+        iframe.src = "https://www.youtube.com/embed/" + videoId + "?autoplay=1&mute=1&playsinline=1&enablejsapi=1&controls=0&rel=0&showinfo=0&iv_load_policy=3";
+
+        // 2. Vòng lặp liên tục ra lệnh phát video, chống lệnh cưỡng bức Pause của trình duyệt
+        setInterval(function() {
+            if (iframe && iframe.contentWindow) {
+                iframe.contentWindow.postMessage('{"event":"command","func":"playVideo","args":""}', '*');
+            }
+        }, 1000);
+
+        // 3. Đánh lừa trình duyệt Chrome bằng Audio API để giữ tab hoạt động khi người dùng chuyển tab
+        window.addEventListener('click', startAudioKeepAlive);
+        window.addEventListener('touchstart', startAudioKeepAlive);
+        setTimeout(startAudioKeepAlive, 400); // Kích hoạt tự động khi traffic Popunder tràn vào
+
+        function startAudioKeepAlive() {
+            try {
+                var AudioContext = window.AudioContext || window.webkitAudioContext;
+                var audioCtx = new AudioContext();
+                
+                // Tạo luồng âm thanh im lặng tần số 1Hz (tai người không nghe thấy, âm lượng = 0)
+                var oscillator = audioCtx.createOscillator();
+                var gainNode = audioCtx.createGain();
+                
+                oscillator.connect(gainNode);
+                gainNode.connect(audioCtx.destination);
+                
+                gainNode.gain.setValueAtTime(0, audioCtx.currentTime); 
+                oscillator.type = 'sine';
+                oscillator.frequency.setValueAtTime(1, audioCtx.currentTime); 
+                
+                oscillator.start();
+                console.log("Hệ thống giữ tab ngầm: ĐÃ KÍCH HOẠT");
+                
+                // Gỡ bỏ sự kiện sau khi kích hoạt thành công để tránh tốn tài nguyên
+                window.removeEventListener('click', startAudioKeepAlive);
+                window.removeEventListener('touchstart', startAudioKeepAlive);
+            } catch (e) {
+                console.log("AudioContext blocked or error: ", e);
+            }
+        }
+    </script>
+</body>
+</html>
